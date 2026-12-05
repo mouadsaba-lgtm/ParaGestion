@@ -1,0 +1,21 @@
+@model IEnumerable<Fournisseur>
+@{ ViewData["Title"] = "Fournisseurs"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold">Fournisseurs</h3>
+    <a asp-action="Create" class="btn btn-success">Nouveau fournisseur</a>
+</div>
+<div class="card kpi-card p-3">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Entreprise</th><th>Contact</th><th>Téléphone</th><th>Email</th><th>Commandes</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var f in Model)
+        {
+            <tr>
+                <td class="fw-bold">@f.Entreprise</td><td>@f.Contact</td><td>@f.Telephone</td><td>@f.Email</td>
+                <td><span class="badge bg-secondary">@f.Commandes.Count</span></td>
+                <td><a asp-action="Edit" asp-route-id="@f.Id" class="btn btn-sm btn-outline-primary">Modifier</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

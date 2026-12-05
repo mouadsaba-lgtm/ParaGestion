@@ -1,0 +1,55 @@
+@model IEnumerable<Produit>
+@{ ViewData["Title"] = "Catalogue Produits"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold">Catalogue des Produits</h3>
+    @if (User.IsInRole(RolesUtilisateur.Administrateur) || User.IsInRole(RolesUtilisateur.GestionnaireStock))
+    {
+        <a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-lg me-1"></i>Nouveau produit</a>
+    }
+</div>
+
+<form method="get" class="card kpi-card p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-5"><input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Nom, référence, code-barres, marque..." /></div>
+        <div class="col-md-4"><select name="categorieId" asp-items="ViewBag.Categories" class="form-select"><option value="">Toutes catégories</option></select></div>
+        <div class="col-md-3"><button type="submit" class="btn btn-primary w-100">Rechercher</button></div>
+    </div>
+</form>
+
+<div class="card kpi-card p-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr><th>Réf.</th><th>Produit</th><th>Catégorie</th><th>Prix Achat</th><th>Prix Vente</th><th>Stock</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var p in Model)
+        {
+            <tr>
+                <td><code>@p.Reference</code></td>
+                <td><strong>@p.Nom</strong><br /><small class="text-muted">@p.Marque | @p.CodeBarres</small></td>
+                <td>@p.Categorie?.Nom</td>
+                <td>@p.PrixAchat.ToString("N2") MAD</td>
+                <td class="fw-bold">@p.PrixVente.ToString("N2") MAD</td>
+                <td>
+                    @if (p.QuantiteStock == 0) { <span class="badge bg-danger">Rupture (0)</span> }
+                    else if (p.QuantiteStock <= p.SeuilMinimal) { <span class="badge bg-warning text-dark">Bas (@p.QuantiteStock)</span> }
+                    else { <span class="badge bg-success">@p.QuantiteStock</span> }
+                </td>
+                <td>
+                    @if (User.IsInRole(RolesUtilisateur.Administrateur) || User.IsInRole(RolesUtilisateur.GestionnaireStock))
+                    {
+                        <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Modifier</a>
+                    }
+                    @if (User.IsInRole(RolesUtilisateur.Administrateur))
+                    {
+                        <form asp-action="Archiver" asp-route-id="@p.Id" method="post" class="d-inline">
+                            <button class="btn btn-sm btn-outline-secondary">@(p.EstArchive ? "Restaurer" : "Archiver")</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

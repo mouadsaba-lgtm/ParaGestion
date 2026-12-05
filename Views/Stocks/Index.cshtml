@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "Stocks & Alertes";
+    var alertesStock = ViewBag.AlertesStock as List<Produit> ?? new();
+    var lotsPeremption = ViewBag.LotsPeremption as List<Lot> ?? new();
+    var mouvements = ViewBag.Mouvements as List<MouvementStock> ?? new();
+    var produits = ViewBag.Produits as List<Produit> ?? new();
+}
+<h3 class="fw-bold mb-4">Gestion des Stocks, Lots et Alertes</h3>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card kpi-card p-3 border-top border-4 border-warning">
+            <h6 class="fw-bold text-warning-emphasis">Alertes Rupture / Seuil minimal (RG07)</h6>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Produit</th><th>Stock</th><th>Seuil</th></tr></thead>
+                <tbody>
+                @foreach (var p in alertesStock)
+                {
+                    <tr><td>@p.Nom</td><td><span class="badge @(p.QuantiteStock == 0 ? "bg-danger" : "bg-warning text-dark")">@p.QuantiteStock</span></td><td>@p.SeuilMinimal</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card kpi-card p-3 border-top border-4 border-danger">
+            <h6 class="fw-bold text-danger">Alertes Péremption proche (RG08)</h6>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Produit</th><th>Lot</th><th>Qté</th><th>Expiration</th></tr></thead>
+                <tbody>
+                @foreach (var l in lotsPeremption)
+                {
+                    <tr><td>@l.Produit?.Nom</td><td>@l.NumeroLot</td><td>@l.Quantite</td><td class="text-danger fw-bold">@l.DatePeremption.ToString("dd/MM/yyyy")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (User.IsInRole(RolesUtilisateur.Administrateur) || User.IsInRole(RolesUtilisateur.GestionnaireStock))
+{
+    <div class="card kpi-card p-3 mb-4">
+        <h6 class="fw-bold">Ajustement / Mouvement manuel</h6>
+        <form asp-action="Ajuster" method="post" class="row g-2">
+            <div class="col-md-4">
+                <select name="produitId" class="form-select" required>
+                    @foreach (var p in produits) { <option value="@p.Id">@p.Nom (Stock: @p.QuantiteStock)</option> }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="typeMouvement" class="form-select"><option value="Entrée">Entrée</option><option value="Sortie">Sortie</option></select>
+            </div>
+            <div class="col-md-2"><input type="number" name="quantite" min="1" value="1" class="form-control" required /></div>
+            <div class="col-md-3"><input type="text" name="motif" class="form-control" placeholder="Motif (inventaire, casse...)" /></div>
+            <div class="col-md-1"><button class="btn btn-success w-100">OK</button></div>
+        </form>
+    </div>
+}
+
+<div class="card kpi-card p-3">
+    <h6 class="fw-bold">Derniers mouvements de stock</h6>
+    <table class="table table-sm table-hover mb-0">
+        <thead><tr><th>Date</th><th>Produit</th><th>Type</th><th>Quantité</th><th>Motif</th><th>Utilisateur</th></tr></thead>
+        <tbody>
+        @foreach (var m in mouvements)
+        {
+            <tr>
+                <td>@m.DateMouvement.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@m.Produit?.Nom</td>
+                <td><span class="badge @(m.TypeMouvement == "Sortie" ? "bg-danger" : "bg-success")">@m.TypeMouvement</span></td>
+                <td>@m.Quantite</td>
+                <td>@m.Motif</td>
+                <td>@m.Utilisateur?.NomComplet</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,30 @@
+@model Commande
+@{ ViewData["Title"] = $"Commande #{Model.Id}"; }
+<h3 class="fw-bold mb-3">Commande #@Model.Id - @Model.Fournisseur?.Entreprise <span class="badge bg-info text-dark">@Model.Statut</span></h3>
+<div class="card kpi-card p-4">
+    <form asp-action="Receptionner" asp-route-id="@Model.Id" method="post">
+        <table class="table align-middle">
+            <thead><tr><th>Produit</th><th>Commandée</th><th>Déjà reçue</th><th>À réceptionner (RG04)</th><th>N° Lot</th><th>Date péremption</th></tr></thead>
+            <tbody>
+            @{ int i = 0; }
+            @foreach (var d in Model.DetailsCommande)
+            {
+                int reste = Math.Max(0, d.QuantiteCommandee - d.QuantiteRecue);
+                <tr>
+                    <td>@d.Produit?.Nom<input type="hidden" name="receptions[@i].DetailCommandeId" value="@d.Id" /></td>
+                    <td>@d.QuantiteCommandee</td>
+                    <td>@d.QuantiteRecue</td>
+                    <td><input type="number" name="receptions[@i].QuantiteRecueMaintenant" value="@reste" min="0" max="@reste" class="form-control form-control-sm" /></td>
+                    <td><input type="text" name="receptions[@i].NumeroLot" value="LOT-@DateTime.Now.ToString("yyyyMM")-@d.Id" class="form-control form-control-sm" /></td>
+                    <td><input type="date" name="receptions[@i].DatePeremption" value="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></td>
+                </tr>
+                i++;
+            }
+            </tbody>
+        </table>
+        @if (Model.Statut != StatutCommande.Recue && Model.Statut != StatutCommande.Annulee)
+        {
+            <button type="submit" class="btn btn-success">Valider la réception & Mettre à jour le stock</button>
+        }
+    </form>
+</div>

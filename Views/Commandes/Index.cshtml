@@ -1,0 +1,22 @@
+@model IEnumerable<Commande>
+@{ ViewData["Title"] = "Commandes fournisseurs"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold">Commandes Fournisseurs</h3>
+    <a asp-action="Create" class="btn btn-success">Nouvelle commande</a>
+</div>
+<div class="card kpi-card p-3">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>#</th><th>Date</th><th>Fournisseur</th><th>Montant</th><th>Statut</th><th>Action</th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td>#@c.Id</td><td>@c.DateCommande.ToString("dd/MM/yyyy")</td><td>@c.Fournisseur?.Entreprise</td>
+                <td class="fw-bold">@c.MontantTotal.ToString("N2") MAD</td>
+                <td><span class="badge bg-info text-dark">@c.Statut</span></td>
+                <td><a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-success">Détails / Réception</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

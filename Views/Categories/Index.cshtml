@@ -1,0 +1,38 @@
+@model IEnumerable<Categorie>
+@{ ViewData["Title"] = "Catégories"; }
+<h3 class="fw-bold mb-3">Catégories de produits</h3>
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card kpi-card p-3">
+            <h6>Nouvelle catégorie</h6>
+            <form asp-action="Create" method="post">
+                <div class="mb-2"><input name="Nom" class="form-control" placeholder="Nom de la catégorie" required /></div>
+                <div class="mb-2"><textarea name="Description" class="form-control" placeholder="Description"></textarea></div>
+                <button class="btn btn-success w-100">Ajouter</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card kpi-card p-3">
+            <table class="table mb-0">
+                <thead><tr><th>Nom</th><th>Description</th><th>Produits</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@c.Nom</td>
+                        <td>@c.Description</td>
+                        <td><span class="badge bg-secondary">@c.Produits.Count</span></td>
+                        <td>
+                            @if (User.IsInRole(RolesUtilisateur.Administrateur))
+                            {
+                                <form asp-action="Delete" asp-route-id="@c.Id" method="post"><button class="btn btn-sm btn-outline-danger">Supprimer</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

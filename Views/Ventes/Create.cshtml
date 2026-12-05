@@ -1,0 +1,131 @@
+@{
+    ViewData["Title"] = "Caisse / Nouvelle vente";
+    var produits = ViewBag.Produits as List<Produit> ?? new();
+    var clients = ViewBag.Clients as List<Client> ?? new();
+}
+<h3 class="fw-bold mb-3">Interface de Vente & Panier</h3>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card kpi-card p-3">
+            <input type="text" id="searchProd" class="form-control mb-3" placeholder="Rechercher un produit par nom, référence ou code-barres..." />
+            <div class="table-responsive" style="max-height:460px; overflow-y:auto;">
+                <table class="table table-sm table-hover align-middle" id="prodTable">
+                    <thead><tr><th>Produit</th><th>Stock</th><th>Prix</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var p in produits)
+                    {
+                        <tr data-search="@($"{p.Nom} {p.Reference} {p.CodeBarres}".ToLower())">
+                            <td><strong>@p.Nom</strong><br /><small class="text-muted">@p.Reference | @p.Marque</small></td>
+                            <td><span class="badge bg-info text-dark">@p.QuantiteStock</span></td>
+                            <td>@p.PrixVente.ToString("N2") MAD</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-success" onclick="ajouterAuPanier(@p.Id, '@p.Nom.Replace("'", "\'")', @p.PrixVente.ToString(System.Globalization.CultureInfo.InvariantCulture), @p.QuantiteStock)">+ Ajouter</button>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card kpi-card p-3">
+            <h5 class="fw-bold mb-3">Panier en cours</h5>
+            <div class="mb-2">
+                <label class="form-label small">Client (optionnel)</label>
+                <select id="clientId" class="form-select">
+                    <option value="">-- Vente sans compte client --</option>
+                    @foreach (var c in clients) { <option value="@c.Id">@c.NomComplet (@c.PointsFidelite pts)</option> }
+                </select>
+            </div>
+            <table class="table table-sm mb-3">
+                <thead><tr><th>Produit</th><th>Qté</th><th>Sous-total</th><th></th></tr></thead>
+                <tbody id="panierBody"></tbody>
+            </table>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small">Remise (MAD)</label><input type="number" id="remise" class="form-control" value="0" min="0" step="0.5" onchange="renderPanier()" /></div>
+                <div class="col-6"><label class="form-label small">Mode de paiement</label><select id="modePaiement" class="form-select"><option>Espèces</option><option>Carte bancaire</option><option>Chèque</option><option>Virement</option></select></div>
+            </div>
+            <div class="d-flex justify-content-between fs-5 fw-bold border-top pt-2 mb-3">
+                <span>Total à payer :</span>
+                <span id="totalPayer" class="text-success">0.00 MAD</span>
+            </div>
+            <button type="button" class="btn btn-success w-100 py-2 fw-bold" onclick="validerVente()">Valider la vente & Générer la facture</button>
+            <div id="venteMsg" class="mt-2 small"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let panier = [];
+    document.getElementById('searchProd').addEventListener('input', function () {
+        const q = this.value.toLowerCase();
+        document.querySelectorAll('#prodTable tbody tr').forEach(tr => {
+            tr.style.display = tr.dataset.search.includes(q) ? '' : 'none';
+        });
+    });
+
+    function ajouterAuPanier(id, nom, prix, stock) {
+        const exist = panier.find(x => x.produitId === id);
+        if (exist) {
+            if (exist.quantite < stock) exist.quantite++;
+            else alert('Stock maximal atteint pour ce produit (RG02).');
+        } else {
+            panier.push({ produitId: id, nom, prix, quantite: 1, stock });
+        }
+        renderPanier();
+    }
+
+    function changerQte(id, val) {
+        const item = panier.find(x => x.produitId === id);
+        if (!item) return;
+        const q = parseInt(val);
+        if (q <= 0) panier = panier.filter(x => x.produitId !== id);
+        else if (q > item.stock) { alert('Quantité supérieure au stock disponible (RG02).'); item.quantite = item.stock; }
+        else item.quantite = q;
+        renderPanier();
+    }
+
+    function renderPanier() {
+        const tbody = document.getElementById('panierBody');
+        tbody.innerHTML = '';
+        let brut = 0;
+        panier.forEach(item => {
+            const st = item.prix * item.quantite;
+            brut += st;
+            tbody.innerHTML += `<tr>
+                <td>${item.nom}</td>
+                <td style="width:70px;"><input type="number" class="form-control form-control-sm" value="${item.quantite}" min="1" max="${item.stock}" onchange="changerQte(${item.produitId}, this.value)" /></td>
+                <td>${st.toFixed(2)}</td>
+                <td><button class="btn btn-sm text-danger" onclick="changerQte(${item.produitId}, 0)">&times;</button></td>
+            </tr>`;
+        });
+        const remise = parseFloat(document.getElementById('remise').value) || 0;
+        document.getElementById('totalPayer').innerText = Math.max(0, brut - remise).toFixed(2) + ' MAD';
+    }
+
+    async function validerVente() {
+        if (panier.length === 0) { alert('Le panier est vide.'); return; }
+        const clientVal = document.getElementById('clientId').value;
+        const payload = {
+            clientId: clientVal ? parseInt(clientVal) : null,
+            remise: parseFloat(document.getElementById('remise').value) || 0,
+            modePaiement: document.getElementById('modePaiement').value,
+            lignes: panier.map(x => ({ produitId: x.produitId, quantite: x.quantite, remiseLigne: 0 }))
+        };
+        const res = await fetch('@Url.Action("Valider", "Ventes")', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            window.location.href = '/Factures/Details/' + data.factureId;
+        } else {
+            document.getElementById('venteMsg').innerHTML = `<div class="alert alert-danger py-2">${data.message}</div>`;
+        }
+    }
+</script>
+}

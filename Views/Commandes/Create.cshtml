@@ -1,0 +1,48 @@
+@{
+    ViewData["Title"] = "Nouvelle commande";
+    var fournisseurs = ViewBag.Fournisseurs as List<Fournisseur> ?? new();
+    var produits = ViewBag.Produits as List<Produit> ?? new();
+}
+<h3 class="fw-bold mb-3">Créer une commande fournisseur</h3>
+<div class="card kpi-card p-4">
+    <div class="mb-3">
+        <label class="form-label">Fournisseur</label>
+        <select id="fournisseurId" class="form-select">
+            @foreach (var f in fournisseurs) { <option value="@f.Id">@f.Entreprise</option> }
+        </select>
+    </div>
+    <div class="row g-2 mb-3">
+        <div class="col-md-5">
+            <select id="prodSelect" class="form-select">
+                @foreach (var p in produits) { <option value="@p.Id" data-prix="@p.PrixAchat.ToString(System.Globalization.CultureInfo.InvariantCulture)">@p.Nom (@p.PrixAchat.ToString("N2") MAD)</option> }
+            </select>
+        </div>
+        <div class="col-md-3"><input type="number" id="qteCmd" class="form-control" value="10" min="1" /></div>
+        <div class="col-md-4"><button type="button" class="btn btn-outline-success w-100" onclick="addLine()">+ Ajouter au bon</button></div>
+    </div>
+    <table class="table table-sm mb-3"><thead><tr><th>Produit</th><th>Qté</th><th>P.U. Achat</th><th>Total</th></tr></thead><tbody id="cmdBody"></tbody></table>
+    <button type="button" class="btn btn-success" onclick="submitCmd()">Enregistrer la commande</button>
+</div>
+@section Scripts {
+<script>
+    let lines = [];
+    function addLine() {
+        const sel = document.getElementById('prodSelect');
+        const id = parseInt(sel.value);
+        const nom = sel.options[sel.selectedIndex].text;
+        const prix = parseFloat(sel.options[sel.selectedIndex].dataset.prix);
+        const qte = parseInt(document.getElementById('qteCmd').value);
+        lines.push({ produitId: id, nom, quantiteCommandee: qte, prixAchatUnitaire: prix });
+        document.getElementById('cmdBody').innerHTML = lines.map(l => `<tr><td>${l.nom}</td><td>${l.quantiteCommandee}</td><td>${l.prixAchatUnitaire.toFixed(2)}</td><td>${(l.quantiteCommandee*l.prixAchatUnitaire).toFixed(2)}</td></tr>`).join('');
+    }
+    async function submitCmd() {
+        const res = await fetch('@Url.Action("Create", "Commandes")', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fournisseurId: parseInt(document.getElementById('fournisseurId').value), lignes: lines })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) window.location.href = '/Commandes/Details/' + data.commandeId;
+        else alert(data.message);
+    }
+</script>
+}

@@ -1,0 +1,126 @@
+@model DashboardViewModel
+@{ ViewData["Title"] = "Tableau de bord"; }
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">Tableau de bord analytique</h3>
+        <small class="text-muted">Performances commerciales et alertes en temps réel</small>
+    </div>
+    <div>
+        <a asp-action="ExportCsv" asp-route-dateDebut="@Model.DateDebut.ToString("yyyy-MM-dd")" asp-route-dateFin="@Model.DateFin.ToString("yyyy-MM-dd")" class="btn btn-outline-success">
+            <i class="bi bi-download me-1"></i>Exporter CSV
+        </a>
+    </div>
+</div>
+
+<form method="get" class="card kpi-card p-3 mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small">Date de début</label>
+            <input type="date" name="dateDebut" value="@Model.DateDebut.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Date de fin</label>
+            <input type="date" name="dateFin" value="@Model.DateFin.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Catégorie</label>
+            <select name="categorieId" class="form-select">
+                <option value="">Toutes les catégories</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.Id" selected="@(Model.CategorieId == cat.Id)">@cat.Nom</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-success w-100"><i class="bi bi-funnel me-1"></i>Filtrer</button>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card kpi-card p-3 border-start border-4 border-success">
+            <div class="text-muted small">Chiffre d'affaires</div>
+            <h4 class="fw-bold mb-0">@Model.ChiffreAffairesTotal.ToString("N2") MAD</h4>
+            <small class="text-success">@Model.NombreVentes vente(s) validée(s)</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card p-3 border-start border-4 border-primary">
+            <div class="text-muted small">Bénéfice estimé (RG11)</div>
+            <h4 class="fw-bold mb-0">@Model.BeneficeEstime.ToString("N2") MAD</h4>
+            <small class="text-muted">Panier moyen : @Model.PanierMoyen.ToString("N2") MAD</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card p-3 border-start border-4 border-warning">
+            <div class="text-muted small">Alertes Stock (RG07)</div>
+            <h4 class="fw-bold mb-0">@Model.ProduitsEnRupture ruptures / @Model.ProduitsSousSeuil seuil</h4>
+            <a asp-controller="Stocks" asp-action="Index" class="small text-decoration-none">Voir les stocks &rarr;</a>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card p-3 border-start border-4 border-danger">
+            <div class="text-muted small">Péremption proche (RG08)</div>
+            <h4 class="fw-bold mb-0">@Model.LotsProchesPeremption lot(s)</h4>
+            <small class="text-muted">@Model.QuantiteTotaleVendue articles vendus</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card kpi-card p-4">
+            <h6 class="fw-bold mb-3">Évolution du Chiffre d'Affaires et du Bénéfice</h6>
+            <canvas id="caChart" height="110"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card kpi-card p-4">
+            <h6 class="fw-bold mb-3">Répartition par Catégorie</h6>
+            <canvas id="catChart" height="220"></canvas>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card kpi-card p-4">
+            <h6 class="fw-bold mb-3">Top Produits les plus vendus (CA en MAD)</h6>
+            <canvas id="topProdChart" height="90"></canvas>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    const url = '@Url.Action("ChartsData", "Dashboard", new { dateDebut = Model.DateDebut.ToString("yyyy-MM-dd"), dateFin = Model.DateFin.ToString("yyyy-MM-dd"), categorieId = Model.CategorieId })';
+    fetch(url).then(r => r.json()).then(data => {
+        new Chart(document.getElementById('caChart'), {
+            type: 'bar',
+            data: {
+                labels: data.evolutionMensuelle.map(x => x.label),
+                datasets: [
+                    { label: 'Chiffre d'affaires (MAD)', data: data.evolutionMensuelle.map(x => x.ca), backgroundColor: '#0f766e' },
+                    { label: 'Bénéfice estimé (MAD)', data: data.evolutionMensuelle.map(x => x.benefice), backgroundColor: '#3b82f6' }
+                ]
+            }
+        });
+        new Chart(document.getElementById('catChart'), {
+            type: 'doughnut',
+            data: {
+                labels: data.parCategorie.map(x => x.categorie),
+                datasets: [{ data: data.parCategorie.map(x => x.ca), backgroundColor: ['#0f766e','#14b8a6','#3b82f6','#f59e0b','#ef4444','#8b5cf6'] }]
+            }
+        });
+        new Chart(document.getElementById('topProdChart'), {
+            type: 'bar',
+            data: {
+                labels: data.topProduits.map(x => x.produit),
+                datasets: [{ label: 'CA (MAD)', data: data.topProduits.map(x => x.ca), backgroundColor: '#14b8a6' }]
+            },
+            options: { indexAxis: 'y' }
+        });
+    });
+</script>
+}

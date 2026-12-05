@@ -1,0 +1,39 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Connexion";
+}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5 col-lg-4">
+        <div class="card kpi-card p-4">
+            <div class="text-center mb-4">
+                <i class="bi bi-capsule-pill text-success fs-1"></i>
+                <h3 class="fw-bold mt-2">ParaGestion</h3>
+                <p class="text-muted small">Application de gestion de parapharmacie</p>
+            </div>
+            <form asp-action="Login" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" placeholder="admin@paragestion.ma" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="MotDePasse" class="form-label">Mot de passe</label>
+                    <input asp-for="MotDePasse" class="form-control" placeholder="••••••••" />
+                    <span asp-validation-for="MotDePasse" class="text-danger small"></span>
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="SeSouvenirDeMoi" class="form-check-input" />
+                    <label asp-for="SeSouvenirDeMoi" class="form-check-label">Se souvenir de moi</label>
+                </div>
+                <button type="submit" class="btn btn-success w-100 py-2">Se connecter</button>
+            </form>
+            <div class="mt-4 pt-3 border-top small text-muted">
+                <strong>Comptes démo :</strong><br />
+                Admin : admin@paragestion.ma / Admin@123<br />
+                Vendeur : vendeur@paragestion.ma / Vendeur@123<br />
+                Stock : stock@paragestion.ma / Stock@123
+            </div>
+        </div>
+    </div>
+</div>

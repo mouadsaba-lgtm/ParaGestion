@@ -1,0 +1,39 @@
+@model Facture
+@{ ViewData["Title"] = $"Facture {Model.NumeroFacture}"; }
+<div class="mb-3 no-print">
+    <button onclick="window.print()" class="btn btn-success"><i class="bi bi-printer me-1"></i>Imprimer / Enregistrer en PDF</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Retour</a>
+</div>
+<div class="card kpi-card p-5">
+    <div class="d-flex justify-content-between border-bottom pb-3 mb-4">
+        <div>
+            <h3 class="fw-bold text-success mb-1">ParaGestion</h3>
+            <div class="text-muted small">@Model.InfosMagasin</div>
+        </div>
+        <div class="text-end">
+            <h4 class="fw-bold mb-0">FACTURE @Model.NumeroFacture</h4>
+            <div class="small text-muted">Date : @Model.DateEmission.ToString("dd/MM/yyyy HH:mm")</div>
+            <div class="small">Client : @(Model.Vente?.Client?.NomComplet ?? "Client de passage")</div>
+        </div>
+    </div>
+    <table class="table table-bordered">
+        <thead class="table-light"><tr><th>Produit</th><th>Qté</th><th>Prix Unitaire</th><th>Total</th></tr></thead>
+        <tbody>
+        @foreach (var d in Model.Vente!.DetailsVente)
+        {
+            <tr>
+                <td>@d.Produit?.Nom</td>
+                <td>@d.Quantite</td>
+                <td>@d.PrixUnitaireVente.ToString("N2") MAD</td>
+                <td>@d.SousTotal.ToString("N2") MAD</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <div class="text-end mt-3">
+        <div>Sous-total : @Model.Vente.MontantBrut.ToString("N2") MAD</div>
+        <div>Remise : -@Model.Vente.Remise.ToString("N2") MAD</div>
+        <h4 class="fw-bold text-success mt-2">Net à payer : @Model.MontantTotal.ToString("N2") MAD</h4>
+        <div class="small text-muted">Mode de paiement : @string.Join(", ", Model.Vente.Paiements.Select(p => p.ModePaiement))</div>
+    </div>
+</div>

@@ -1,0 +1,12 @@
+@model Client
+@{ ViewData["Title"] = "Nouveau Client"; }
+<h3 class="mb-3">Ajouter un client</h3>
+<div class="card kpi-card p-4" style="max-width:600px;">
+    <form asp-action="Create" method="post">
+        <div class="mb-3"><label asp-for="Nom" class="form-label"></label><input asp-for="Nom" class="form-control" required /></div>
+        <div class="mb-3"><label asp-for="Prenom" class="form-label"></label><input asp-for="Prenom" class="form-control" required /></div>
+        <div class="mb-3"><label asp-for="Telephone" class="form-label"></label><input asp-for="Telephone" class="form-control" /></div>
+        <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /></div>
+        <button class="btn btn-success">Enregistrer</button>
+    </form>
+</div>

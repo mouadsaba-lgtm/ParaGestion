@@ -1,0 +1,20 @@
+@model Utilisateur
+@{ ViewData["Title"] = "Nouvel utilisateur"; }
+<h3 class="mb-3">Créer un compte utilisateur</h3>
+<div class="card kpi-card p-4" style="max-width:550px;">
+    <form asp-action="Create" method="post">
+        <div class="mb-3"><label asp-for="Nom" class="form-label"></label><input asp-for="Nom" class="form-control" required /></div>
+        <div class="mb-3"><label asp-for="Prenom" class="form-label"></label><input asp-for="Prenom" class="form-control" required /></div>
+        <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" type="email" required /></div>
+        <div class="mb-3">
+            <label asp-for="Role" class="form-label">Rôle</label>
+            <select asp-for="Role" class="form-select">
+                <option value="@RolesUtilisateur.Administrateur">Administrateur</option>
+                <option value="@RolesUtilisateur.Vendeur">Vendeur</option>
+                <option value="@RolesUtilisateur.GestionnaireStock">Gestionnaire de stock</option>
+            </select>
+        </div>
+        <div class="mb-3"><label class="form-label">Mot de passe initial</label><input name="motDePasse" type="password" class="form-control" required minlength="6" /></div>
+        <button class="btn btn-success">Créer le compte</button>
+    </form>
+</div>

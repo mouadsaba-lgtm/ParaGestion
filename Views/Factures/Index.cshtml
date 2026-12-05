@@ -1,0 +1,20 @@
+@model IEnumerable<Facture>
+@{ ViewData["Title"] = "Factures"; }
+<h3 class="fw-bold mb-3">Historique des Factures</h3>
+<div class="card kpi-card p-3">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Numéro</th><th>Date d'émission</th><th>Client</th><th>Montant Total</th><th>Action</th></tr></thead>
+        <tbody>
+        @foreach (var f in Model)
+        {
+            <tr>
+                <td class="fw-bold">@f.NumeroFacture</td>
+                <td>@f.DateEmission.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@(f.Vente?.Client?.NomComplet ?? "Client de passage")</td>
+                <td class="fw-bold">@f.MontantTotal.ToString("N2") MAD</td>
+                <td><a asp-action="Details" asp-route-id="@f.Id" class="btn btn-sm btn-outline-success">Voir / Imprimer PDF</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

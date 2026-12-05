@@ -1,0 +1,55 @@
+﻿@model IEnumerable<Utilisateur>
+@{ ViewData["Title"] = "Utilisateurs"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold">Gestion des Utilisateurs</h3>
+    <a asp-action="Create" class="btn btn-success">Nouvel utilisateur</a>
+</div>
+<div class="card kpi-card p-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Nom complet</th><th>Email</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody>
+        @foreach (var u in Model)
+        {
+            <tr>
+                <td>@u.NomComplet</td>
+                <td>@u.Email</td>
+                <td><span class="badge bg-primary">@u.Role</span></td>
+                <td><span class="badge @(u.EstActif ? "bg-success" : "bg-danger")">@(u.EstActif ? "Actif" : "Désactivé")</span></td>
+                <td>
+                    <div class="d-flex gap-2">
+                        <form asp-action="ToggleActif" asp-route-id="@u.Id" method="post" class="m-0">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">@(u.EstActif ? "Désactiver" : "Activer")</button>
+                        </form>
+                        <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#pwdModal-@u.Id">
+                            <i class="bi bi-key me-1"></i>Mot de passe
+                        </button>
+                    </div>
+
+                    <div class="modal fade" id="pwdModal-@u.Id" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <form asp-action="ResetPassword" method="post">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Changer le mot de passe</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <input type="hidden" name="id" value="@u.Id" />
+                                        <p class="mb-2">Utilisateur : <strong>@u.NomComplet</strong> (@u.Email)</p>
+                                        <label class="form-label">Nouveau mot de passe (min. 6 caractères)</label>
+                                        <input type="password" name="nouveauMotDePasse" class="form-control" minlength="6" required />
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
